@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Book Transport | USIU</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f5f5;
+    }
+
+    .header {
+      background: linear-gradient(to right, #002855, #ffd100);
+      color: white;
+      padding: 20px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .header h1 {
+      font-size: 24px;
+    }
+
+    .user-info {
+      display: flex;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .logout-btn {
+      background: white;
+      color: #002855;
+      border: none;
+      padding: 10px 20px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-weight: bold;
+    }
+
+    .logout-btn:hover {
+      background: #ffd100;
+    }
+
+    .container {
+      max-width: 1400px;
+      margin: 30px auto;
+      padding: 0 20px;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 30px;
+    }
+
+    .tab {
+      padding: 12px 25px;
+      background: white;
+      border: none;
+      border-radius: 8px 8px 0 0;
+      cursor: pointer;
+      font-size: 16px;
+      font-weight: bold;
+      color: #666;
+    }
+
+    .tab.active {
+      background: #002855;
+      color: white;
+    }
+
+    .tab-content {
+      display: none;
+      background: white;
+      padding: 30px;
+      border-radius: 0 10px 10px 10px;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    .tab-content.active {
+      display: block;
+    }
+
+    /* NEW BOOKING LAYOUT - Two Column */
+    .booking-layout {
+      display: grid;
+      grid-template-columns: 400px 1fr;
+      gap: 30px;
+    }
+
+    @media (max-width: 900px) {
+      .booking-layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .booking-filters {
+      background: #f9f9f9;
+      padding: 25px;
+      border-radius: 10px;
+      border: 1px solid #ddd;
+    }
+
+    .booking-filters h3 {
+      margin-bottom: 20px;
+      color: #002855;
+      font-size: 18px;
+    }
+
+    .seat-display {
+      background: #f9f9f9;
+      padding: 25px;
+      border-radius: 10px;
+      border: 1px solid #ddd;
+      min-height: 600px;
+    }
+
+    .form-group {
+      margin-bottom: 20px;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 8px;
+      font-weight: bold;
+      color: #333;
+      font-size: 14px;
+    }
+
+    .form-group input,
+    .form-group select {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+      font-size: 14px;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus {
+      outline: none;
+      border-color: #002855;
+    }
+
+    .custom-input-wrapper {
+      display: none;
+      margin-top: 10px;
+    }
+
+    .custom-input-wrapper.show {
+      display: block;
+    }
+
+    .action-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 20px;
+    }
+
+    .btn {
+      padding: 12px 20px;
+      border: none;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: all 0.3s;
+    }
+
+    .btn-refresh {
+      background: #4caf50;
+      color: white;
+    }
+
+    .btn-refresh:hover {
+      background: #45a049;
+    }
+
+    .btn-clear {
+      background: #f44336;
+      color: white;
+    }
+
+    .btn-clear:hover {
+      background: #da190b;
+    }
+
+    .seat-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 12px;
+      margin: 20px 0;
+    }
+
+    .seat {
+      padding: 20px 10px;
+      border: 2px solid #ddd;
+      border-radius: 8px;
+      text-align: center;
+      cursor: pointer;
+      background: #4A90E2;
+      color: white;
+      font-weight: bold;
+      font-size: 14px;
+      transition: all 0.3s;
+    }
+
+    .seat:hover:not(.booked):not(.pending) {
+      transform: translateY(-3px);
+      box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+    }
+
+    .seat.selected {
+      background: #4caf50;
+      border-color: #4caf50;
+      transform: scale(1.05);
+    }
+
+    .seat.booked {
+      background: #f44336;
+      border-color: #f44336;
+      cursor: not-allowed;
+      opacity: 0.7;
+    }
+
+    .seat.pending {
+      background: #ffd700;
+      border-color: #ffc107;
+      cursor: not-allowed;
+      opacity: 0.7;
+      color: #333;
+    }
+
+    .seat.confirmed {
+      background: #4caf50;
+      border-color: #4caf50;
+      cursor: not-allowed;
+      opacity: 0.7;
+    }
+
+    .seat-legend {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 15px;
+      margin: 25px 0;
+      padding: 20px;
+      background: white;
+      border-radius: 8px;
+      border: 1px solid #ddd;
+    }
+
+    .legend-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .legend-box {
+      width: 35px;
+      height: 35px;
+      border-radius: 5px;
+      border: 2px solid #ddd;
+    }
+
+    .legend-box.available {
+      background: #4A90E2;
+    }
+
+    .legend-box.pending {
+      background: #ffd700;
+    }
+
+    .legend-box.confirmed {
+      background: #4caf50;
+    }
+
+    .submit-btn {
+      background: #002855;
+      color: white;
+      padding: 15px 40px;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 20px;
+      width: 100%;
+    }
+
+    .submit-btn:hover:not(:disabled) {
+      background: #ffd100;
+      color: #002855;
+    }
+
+    .submit-btn:disabled {
+      background: #ccc;
+      cursor: not-allowed;
+    }
+
+    .seat-display h2 {
+      margin-bottom: 10px;
+      color: #002855;
+    }
+
+    .seat-display p {
+      color: #666;
+      margin-bottom: 20px;
+      font-size: 14px;
+    }
+
+    .no-schedule {
+      text-align: center;
+      padding: 60px 20px;
+      color: #999;
+    }
+
+    .my-bookings-list {
+      display: flex;
+      flex-direction: column;
+      gap: 15px;
+    }
+
+    .booking-card {
+      border: 1px solid #ddd;
+      border-radius: 8px;
+      padding: 20px;
+      background: #f9f9f9;
+    }
+
+    .booking-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 15px;
+    }
+
+    .booking-id {
+      font-weight: bold;
+      color: #002855;
+    }
+
+    .status-badge {
+      padding: 5px 15px;
+      border-radius: 20px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+
+    .status-pending {
+      background: #fff3cd;
+      color: #856404;
+    }
+
+    .status-approved {
+      background: #d4edda;
+      color: #155724;
+    }
+
+    .status-rejected {
+      background: #f8d7da;
+      color: #721c24;
+    }
+
+    .booking-details {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+      gap: 10px;
+    }
+
+    .detail-item {
+      font-size: 14px;
+    }
+
+    .detail-label {
+      font-weight: bold;
+      color: #666;
+    }
+
+    .loading {
+      text-align: center;
+      padding: 40px;
+      color: #666;
+    }
+
+    .error {
+      background: #f8d7da;
+      color: #721c24;
+      padding: 15px;
+      border-radius: 5px;
+      margin-bottom: 20px;
+    }
+
+    .success {
+      background: #d4edda;
+      color: #155724;
+      padding: 15px;
+      border-radius: 5px;
+      margin-bottom: 20px;
+    }
+
+    .helper-text {
+      font-size: 12px;
+      color: #666;
+      margin-top: 5px;
+      font-style: italic;
+    }
+  </style>
+</head>
+
+<body>
+
+<div class="header">
+  <h1>USIU Transport Booking</h1>
+  <div class="user-info">
+    <span id="userName">Loading...</span>
+    <button class="logout-btn" onclick="logout()">Logout</button>
+  </div>
+</div>
+
+<div class="container">
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('new-booking')">New Booking</button>
+    <button class="tab" onclick="switchTab('my-bookings')">My Bookings</button>
+  </div>
+
+  <!-- New Booking Tab -->
+  <div id="new-booking" class="tab-content active">
+    <div id="bookingMessage" style="display: none;"></div>
+
+    <div class="booking-layout">
+      <!-- Left Sidebar - Filters -->
+      <div class="booking-filters">
+        <h3>Booking Filters</h3>
+
+        <!-- Travel Date -->
+        <div class="form-group">
+          <label for="tripDate">Travel Date</label>
+          <input type="date" id="tripDate" onchange="loadSchedules()">
+        </div>
+
+        <!-- Trip Type -->
+        <div class="form-group">
+          <label for="tripType">Direction</label>
+          <select id="tripType" onchange="handleTripTypeChange()">
+            <option value="">Select Direction</option>
+            <option value="to_school">To School</option>
+            <option value="from_school">From School</option>
+            <option value="custom">Custom Pickup/Drop-off</option>
+          </select>
+        </div>
+
+        <!-- Travel Time -->
+        <div class="form-group">
+          <label for="travelTime">Travel Time</label>
+          <select id="travelTime" onchange="handleTimeChange()">
+            <option value="">Preset Times</option>
+            <option value="06:00">6:00 AM</option>
+            <option value="07:00">7:00 AM</option>
+            <option value="08:00">8:00 AM</option>
+            <option value="14:00">2:00 PM</option>
+            <option value="15:00">3:00 PM</option>
+            <option value="16:00">4:00 PM</option>
+            <option value="17:00">5:00 PM</option>
+            <option value="custom">Custom Time</option>
+          </select>
+          <div id="customTimeWrapper" class="custom-input-wrapper">
+            <input type="time" id="customTime" placeholder="Enter custom time">
+          </div>
+        </div>
+
+        <!-- Route/Location (for to_school and from_school) -->
+        <div class="form-group" id="routeLocationGroup">
+          <label for="routeLocation">Route/Location</label>
+          <select id="routeLocation" onchange="handleRouteChange()">
+            <option value="">Preset Routes</option>
+            <option value="Karen">Karen</option>
+            <option value="Langata">Langata</option>
+            <option value="Pangani">Pangani</option>
+            <option value="Parklands">Parklands</option>
+            <option value="Juja">Juja</option>
+            <option value="CBD">CBD</option>
+            <option value="custom">Custom Location</option>
+          </select>
+          <div id="customLocationWrapper" class="custom-input-wrapper">
+            <input type="text" id="customLocation" placeholder="Enter your location">
+          </div>
+          <p class="helper-text" id="locationHelper"></p>
+        </div>
+
+        <!-- Custom Pickup/Drop-off (for custom trip type) -->
+        <div class="form-group" id="customPickupDropGroup" style="display: none;">
+          <label for="customPickup">Pickup Location</label>
+          <input type="text" id="customPickup" placeholder="Where should we pick you up?">
+          
+          <label for="customDropoff" style="margin-top: 15px;">Drop-off Location</label>
+          <input type="text" id="customDropoff" placeholder="Where should we drop you off?">
+          <p class="helper-text">📍 Enter both pickup and drop-off locations</p>
+        </div>
+
+        <!-- Choose Bus/Schedule -->
+        <div class="form-group">
+          <label for="schedule">Choose Bus</label>
+          <select id="schedule" onchange="loadSeats()">
+            <option value="">Select filters above first...</option>
+          </select>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="action-buttons">
+          <button class="btn btn-refresh" onclick="refreshSchedules()">Refresh</button>
+          <button class="btn btn-clear" onclick="clearFilters()">Clear Bus</button>
+        </div>
+      </div>
+
+      <!-- Right Side - Seat Display -->
+      <div class="seat-display">
+        <div id="noScheduleMessage" class="no-schedule">
+          <h3>Select a bus to view available seats</h3>
+          <p>Use the filters on the left to find schedules</p>
+        </div>
+
+        <div id="seatsSection" style="display: none;">
+          <h2 id="busTitle">Bus 1</h2>
+          <p id="busDetails">Capacity: 56 seats | Route: Karen | Date: 2026-02-05</p>
+
+          <!-- Seat Legend -->
+          <div class="seat-legend">
+            <div class="legend-item">
+              <div class="legend-box available"></div>
+              <span>Available</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-box pending"></div>
+              <span>Booked (Pending)</span>
+            </div>
+            <div class="legend-item">
+              <div class="legend-box confirmed"></div>
+              <span>Confirmed</span>
+            </div>
+          </div>
+
+          <!-- Seat Grid -->
+          <div id="seatGrid" class="seat-grid"></div>
+
+          <!-- Selected Info -->
+          <p style="margin-top: 20px; font-size: 14px; color: #666;">
+            <strong>Selected:</strong> <span id="selectedSeatInfo">none</span>
+          </p>
+
+          <!-- Book Button -->
+          <button id="bookBtn" class="submit-btn" onclick="createBooking()" disabled>
+            Book Seat(s)
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- My Bookings Tab -->
+  <div id="my-bookings" class="tab-content">
+    <h2 style="margin-bottom: 20px;">My Bookings</h2>
+    <div id="loadingBookings" class="loading" style="display: none;">Loading your bookings...</div>
+    <div id="myBookingsList" class="my-bookings-list"></div>
+  </div>
+</div>
+
+<script>
+  const API_URL = 'http://localhost:8000/api';
+  let selectedSeatId = null;
+  let selectedScheduleId = null;
+  let currentScheduleData = null;
+
+  // Check authentication
+  function checkAuth() {
+    const token = localStorage.getItem('authToken');
+    const user = JSON.parse(localStorage.getItem('currentUser') || '{}');
+
+    if (!token || user.role !== 'student') {
+      alert('Please login as student');
+      window.location.href = 'login.html';
+      return false;
+    }
+
+    document.getElementById('userName').textContent = user.full_name || user.email;
+    return true;
+  }
+
+  function getAuthToken() {
+    return localStorage.getItem('authToken');
+  }
+
+  // Switch tabs
+  function switchTab(tabName) {
+    document.querySelectorAll('.tab').forEach(tab => tab.classList.remove('active'));
+    event.target.classList.add('active');
+
+    document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+    document.getElementById(tabName).classList.add('active');
+
+    if (tabName === 'my-bookings') {
+      loadMyBookings();
+    }
+  }
+
+  // Initialize
+  window.onload = function() {
+    if (!checkAuth()) return;
+
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('tripDate').setAttribute('min', today);
+    document.getElementById('tripDate').value = today;
+  };
+
+  // Handle trip type change
+  function handleTripTypeChange() {
+    const tripType = document.getElementById('tripType').value;
+    const routeLocationGroup = document.getElementById('routeLocationGroup');
+    const customPickupDropGroup = document.getElementById('customPickupDropGroup');
+    const helper = document.getElementById('locationHelper');
+    
+    if (tripType === 'custom') {
+      // Show custom pickup/drop fields, hide route/location
+      routeLocationGroup.style.display = 'none';
+      customPickupDropGroup.style.display = 'block';
+    } else {
+      // Show route/location, hide custom pickup/drop fields
+      routeLocationGroup.style.display = 'block';
+      customPickupDropGroup.style.display = 'none';
+      
+      if (tripType === 'to_school') {
+        helper.textContent = '📍 Where should we pick you up?';
+      } else if (tripType === 'from_school') {
+        helper.textContent = '📍 Where are you going?';
+      } else {
+        helper.textContent = '';
+      }
+    }
+    
+    loadSchedules();
+  }
+
+  // Handle time change
+  function handleTimeChange() {
+    const timeSelect = document.getElementById('travelTime');
+    const customWrapper = document.getElementById('customTimeWrapper');
+    
+    if (timeSelect.value === 'custom') {
+      customWrapper.classList.add('show');
+    } else {
+      customWrapper.classList.remove('show');
+    }
+    
+    loadSchedules();
+  }
+
+  // Handle route change
+  function handleRouteChange() {
+    const routeSelect = document.getElementById('routeLocation');
+    const customWrapper = document.getElementById('customLocationWrapper');
+    
+    if (routeSelect.value === 'custom') {
+      customWrapper.classList.add('show');
+    } else {
+      customWrapper.classList.remove('show');
+    }
+    
+    loadSchedules();
+  }
+
+  // Get final time value
+  function getFinalTime() {
+    const timeSelect = document.getElementById('travelTime').value;
+    if (timeSelect === 'custom') {
+      return document.getElementById('customTime').value;
+    }
+    return timeSelect;
+  }
+
+  // Get final location value (returns object for custom trips)
+  function getFinalLocation() {
+    const tripType = document.getElementById('tripType').value;
+    
+    if (tripType === 'custom') {
+      return {
+        pickup: document.getElementById('customPickup').value.trim(),
+        dropoff: document.getElementById('customDropoff').value.trim()
+      };
+    }
+    
+    const routeSelect = document.getElementById('routeLocation').value;
+    if (routeSelect === 'custom') {
+      return document.getElementById('customLocation').value.trim();
+    }
+    return routeSelect;
+  }
+
+  // Load available schedules
+  async function loadSchedules() {
+    const date = document.getElementById('tripDate').value;
+    const tripType = document.getElementById('tripType').value;
+    const scheduleSelect = document.getElementById('schedule');
+
+    if (!date || !tripType) {
+      scheduleSelect.innerHTML = '<option value="">Select date and direction first...</option>';
+      return;
+    }
+
+    scheduleSelect.innerHTML = '<option value="">Loading schedules...</option>';
+
+    try {
+      const response = await fetch(`${API_URL}/schedules?trip_date=${date}&trip_type=${tripType}`, {
+        headers: {
+          'Authorization': `Bearer ${getAuthToken()}`
+        }
+      });
+
+      const result = await response.json();
+
+      if (result.success && result.data.length > 0) {
+        scheduleSelect.innerHTML = '<option value="">Select a schedule...</option>' +
+          result.data.map(schedule => 
+            `<option value="${schedule.id}" data-schedule='${JSON.stringify(schedule)}'>
+              ${schedule.departure_time} - ${schedule.vehicle.vehicle_number} 
+              (${schedule.available_seats} seats available)
+            </option>`
+          ).join('');
+      } else {
+        scheduleSelect.innerHTML = '<option value="">No schedules available</option>';
+      }
+    } catch (error) {
+      scheduleSelect.innerHTML = '<option value="">Error loading schedules</option>';
+      showMessage('Error loading schedules: ' + error.message, 'error');
+    }
+  }
+
+  // Load seats for selected schedule
+  async function loadSeats() {
+    const scheduleSelect = document.getElementById('schedule');
+    const scheduleId = scheduleSelect.value;
+
+    if (!scheduleId) {
+      document.getElementById('seatsSection').style.display = 'none';
+      document.getElementById('noScheduleMessage').style.display = 'block';
+      return;
+    }
+
+    selectedScheduleId = scheduleId;
+    
+    const selectedOption = scheduleSelect.options[scheduleSelect.selectedIndex];
+    currentScheduleData = JSON.parse(selectedOption.getAttribute('data-schedule'));
+
+    document.getElementById('noScheduleMessage').style.display = 'none';
+
+    try {
+      const response = await fetch(`${API_URL}/schedules/${scheduleId}/seats`, {
+        headers: {
+          'Authorization': `Bearer ${getAuthToken()}`
+        }
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        // Update bus details
+        document.getElementById('busTitle').textContent = currentScheduleData.vehicle.vehicle_number;
+        document.getElementById('busDetails').textContent = 
+          `Capacity: ${currentScheduleData.vehicle.capacity} seats | Route: ${currentScheduleData.route_location} | Date: ${currentScheduleData.trip_date}`;
+        
+        displaySeats(result.data.seats);
+        document.getElementById('seatsSection').style.display = 'block';
+      }
+    } catch (error) {
+      showMessage('Error loading seats: ' + error.message, 'error');
+    }
+  }
+
+  // Display seat grid
+  function displaySeats(seats) {
+    const seatGrid = document.getElementById('seatGrid');
+    
+    seatGrid.innerHTML = seats.map(seat => {
+      let seatClass = 'seat';
+      if (seat.is_booked) {
+        seatClass += ' booked'; // For now, treat all booked as booked
+        // You can enhance this to show 'pending' vs 'confirmed' if your API returns that info
+      }
+      
+      return `
+        <div class="${seatClass}" 
+             onclick="selectSeat(${seat.id}, ${seat.is_booked})"
+             data-seat-id="${seat.id}">
+          ${seat.seat_number}
+        </div>
+      `;
+    }).join('');
+
+    selectedSeatId = null;
+    document.getElementById('selectedSeatInfo').textContent = 'none';
+    document.getElementById('bookBtn').disabled = true;
+  }
+
+  // Select a seat
+  function selectSeat(seatId, isBooked) {
+    if (isBooked) return;
+
+    document.querySelectorAll('.seat').forEach(seat => seat.classList.remove('selected'));
+    event.target.classList.add('selected');
+    
+    selectedSeatId = seatId;
+    document.getElementById('selectedSeatInfo').textContent = event.target.textContent;
+    document.getElementById('bookBtn').disabled = false;
+  }
+
+  // Create booking
+  async function createBooking() {
+    const tripType = document.getElementById('tripType').value;
+    const location = getFinalLocation();
+
+    if (!selectedSeatId || !selectedScheduleId) {
+      showMessage('Please select a seat', 'error');
+      return;
+    }
+
+    // Validate location based on trip type
+    if (tripType === 'custom') {
+      if (!location.pickup || !location.dropoff) {
+        showMessage('Please enter both pickup and drop-off locations', 'error');
+        return;
+      }
+    } else {
+      if (!location) {
+        showMessage('Please select or enter a location', 'error');
+        return;
+      }
+    }
+
+    const bookData = {
+      schedule_id: parseInt(selectedScheduleId),
+      seat_id: parseInt(selectedSeatId),
+    };
+
+    if (tripType === 'to_school') {
+      bookData.pickup_location = location;
+    } else if (tripType === 'from_school') {
+      bookData.destination = location;
+    } else if (tripType === 'custom') {
+      bookData.pickup_location = location.pickup;
+      bookData.destination = location.dropoff;
+    }
+
+    document.getElementById('bookBtn').disabled = true;
+    document.getElementById('bookBtn').textContent = 'Booking...';
+
+    try {
+      const response = await fetch(`${API_URL}/bookings`, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${getAuthToken()}`,
+          'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(bookData)
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        showMessage('Booking created successfully! Awaiting admin approval.', 'success');
+        
+        setTimeout(() => {
+          loadSeats();
+        }, 2000);
+      } else {
+        showMessage('Booking failed: ' + result.message, 'error');
+        document.getElementById('bookBtn').disabled = false;
+      }
+    } catch (error) {
+      showMessage('Error creating booking: ' + error.message, 'error');
+      document.getElementById('bookBtn').disabled = false;
+    } finally {
+      document.getElementById('bookBtn').textContent = 'Book Seat(s)';
+    }
+  }
+
+  // Refresh schedules
+  function refreshSchedules() {
+    loadSchedules();
+    showMessage('Schedules refreshed', 'success');
+  }
+
+  // Clear filters
+  function clearFilters() {
+    document.getElementById('schedule').value = '';
+    document.getElementById('seatsSection').style.display = 'none';
+    document.getElementById('noScheduleMessage').style.display = 'block';
+    selectedScheduleId = null;
+    selectedSeatId = null;
+  }
+
+  // Load my bookings
+  async function loadMyBookings() {
+    const loadingEl = document.getElementById('loadingBookings');
+    const listEl = document.getElementById('myBookingsList');
+
+    loadingEl.style.display = 'block';
+    listEl.innerHTML = '';
+
+    try {
+      const response = await fetch(`${API_URL}/bookings`, {
+        headers: {
+          'Authorization': `Bearer ${getAuthToken()}`
+        }
+      });
+
+      const result = await response.json();
+
+      if (result.success) {
+        if (result.data.length === 0) {
+          listEl.innerHTML = '<p style="text-align: center; color: #666; padding: 40px;">No bookings yet. Create your first booking!</p>';
+        } else {
+          listEl.innerHTML = result.data.map(booking => `
+            <div class="booking-card">
+              <div class="booking-header">
+                <span class="booking-id">Booking #${booking.id}</span>
+                <span class="status-badge status-${booking.status}">${booking.status.toUpperCase()}</span>
+              </div>
+              <div class="booking-details">
+                <div class="detail-item">
+                  <span class="detail-label">Date:</span> ${booking.schedule.trip_date}
+                </div>
+                <div class="detail-item">
+                  <span class="detail-label">Time:</span> ${booking.schedule.departure_time}
+                </div>
+                <div class="detail-item">
+                  <span class="detail-label">Vehicle:</span> ${booking.schedule.vehicle_number}
+                </div>
+                <div class="detail-item">
+                  <span class="detail-label">Seat:</span> ${booking.seat_number}
+                </div>
+                <div class="detail-item">
+                  <span class="detail-label">Location:</span> ${booking.pickup_location || booking.destination || 'N/A'}
+                </div>
+                ${booking.rejection_reason ? `
+                  <div class="detail-item" style="grid-column: 1/-1; color: #721c24;">
+                    <span class="detail-label">Rejection Reason:</span> ${booking.rejection_reason}
+                  </div>
+                ` : ''}
+              </div>
+            </div>
+          `).join('');
+        }
+      }
+    } catch (error) {
+      listEl.innerHTML = '<p class="error">Error loading bookings: ' + error.message + '</p>';
+    } finally {
+      loadingEl.style.display = 'none';
+    }
+  }
+
+  // Show message
+  function showMessage(message, type) {
+    const messageEl = document.getElementById('bookingMessage');
+    messageEl.className = type;
+    messageEl.textContent = message;
+    messageEl.style.display = 'block';
+
+    setTimeout(() => {
+      messageEl.style.display = 'none';
+    }, 5000);
+  }
+
+  // Logout
+  function logout() {
+    localStorage.removeItem('authToken');
+    localStorage.removeItem('currentUser');
+    window.location.href = 'login.html';
+  }
+</script>
+
+</body>
+</html>
